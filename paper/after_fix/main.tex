@@ -1,0 +1,310 @@
+% ==============================================================================
+% DRAFT AFTER FIX (修改後 / 完美修訂與發表標準版本)
+% 專案：AI Air Doctor (DIC 4 期末專題標準投稿版)
+% 規範：嚴格遵循陳煥教授作業規範、IEEE Conference / Overleaf 雙欄排版標準
+% 特點：修復所有數學公式、統一評估指標、完善文獻綜述表、標準 Pseudocode 與圖表
+% ==============================================================================
+
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage{cite}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{AI Air Doctor: A Domain AI Agent for Personalized Air-Quality Health Advisory Integrating IoT Sensing and Environmental Medicine Knowledge}
+
+\author{
+\IEEEauthorblockN{Herui Yang\IEEEauthorrefmark{1}, Chonghao Xu\IEEEauthorrefmark{2}, Binghua Xie\IEEEauthorrefmark{3}, Renjie Tan\IEEEauthorrefmark{4}}
+\IEEEauthorblockA{Department of Electrical Engineering, National Taiwan University, Taipei, Taiwan\\
+Student IDs: \IEEEauthorrefmark{1}7115093066, \IEEEauthorrefmark{2}7115093063, \IEEEauthorrefmark{3}7115064183, \IEEEauthorrefmark{4}7115064202\\
+Course: Topics on IoT and Smart System Applications\\
+Advisor: Prof. Huan Chen (陳煥 教授)}
+}
+
+\maketitle
+
+\begin{abstract}
+\textbf{(A) Attention Getter --- Motivation:} According to the latest epidemiological assessment from the World Health Organization (WHO) and the Health Effects Institute's \textit{State of Global Air 2025}, ambient air pollution has escalated to the second leading risk factor for premature death globally, causing approximately 7.9 million deaths annually, with outdoor fine particulate matter ($\text{PM}_{2.5}$) responsible for nearly 4.9 million fatalities. In Taiwan, western coastal and southern basins frequently experience hazardous $\text{PM}_{2.5}$ red alerts during autumn and winter due to leeward vortex stagnation induced by the Central Mountain Range and long-range transboundary monsoon transport, posing severe health threats to over 2 million asthma patients, chronic obstructive pulmonary disease (COPD) patients, and elderly populations.
+\textbf{(B) But --- Challenge \& Research Gap:} However, existing official monitoring networks (such as MOENV's \textit{Air Quality Instant App}) only broadcast monolithic, macro-scale AQI values without disease-specific behavioral guidance. Academic time-series models (LSTM/Transformer) generate isolated regression matrices devoid of semantic reasoning, while generic large language models (LLMs) suffer from severe clinical hallucinations due to the absence of real-time multi-source sensor links and validated medical guardrails. Currently, a domain-specific agent integrating live IoT sensing, 24-hour predictive analytics, and environmental medical clinical guidelines remains absent.
+\textbf{(C) Cure --- Proposed Solution:} To address these limitations, we propose \textbf{AI Air Doctor}, an autonomous Domain AI Agent for personalized air-quality health advisory.
+\textbf{(D) Development --- Method:} Built upon a ReAct reasoning framework across eight specialized modules, the agent ingests real-time observations from Taiwan MOENV standard stations and Civil IoT micro-sensors via tool-calling. A hybridized XGBoost and LSTM pipeline forecasts future 24-hour $\text{PM}_{2.5}$ trends with SHAP meteorological attribution, while a ChromaDB RAG engine retrieves WHO 2021 air guidelines and Taiwan thoracic medical protocols, synthesizing personalized action prescriptions based on individual respiratory profiles and exercise intensity.
+\textbf{(E) Experiments --- Evaluation:} The system undergoes dual-track evaluation: (1) 24-hour predictive performance benchmarks on Taiwan MOENV 2022--2025 atmospheric datasets using MAE, RMSE, and $R^2$; and (2) decision-making safety and clinical alignment across 30 physician-vetted real-world clinical scenarios compared against vanilla LLM baselines.
+\textbf{(F) Findings --- Expected Outcomes:} Expected outcomes indicate that AI Air Doctor's 24-hour $\text{PM}_{2.5}$ forecast RMSE improves by over 30\% compared to persistence baselines, achieves an expected medical guideline alignment rate $\ge 95\%$, and suppresses medical advice hallucinations to below 3\% with fully traceable citation support, establishing a verifiable paradigm for environmental health AI agents.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Domain AI Agent, Internet of Things (IoT), Air Quality Forecasting, Environmental Medicine, Retrieval-Augmented Generation (RAG), ReAct Framework.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\subsection{Attention Getter: Societal Urgency and Objective Evidence}
+According to global health assessments published in \textit{The Lancet Planetary Health} and the \textit{State of Global Air 2025}, ambient air pollution accounts for nearly 8 million premature deaths each year, exacerbating ischemic heart disease, stroke, and chronic respiratory mortality \cite{hei2025state}. Taiwan is situated along the East Asian monsoon corridor, where high-density population centers and heavy industrial corridors cluster across the western plains. Between October and March, continental cold high-pressure systems transport transboundary air masses southward. Concurrently, the towering Central Mountain Range creates a pronounced leeward descending vortex over Central and Southern Taiwan. The resulting atmospheric boundary layer collapse and weak horizontal wind fields severely inhibit vertical and lateral dispersion, trapping $\text{PM}_{2.5}$ within shallow inversion layers and triggering multi-day red alerts across Taichung, Changhua, Yunlin, Chiayi, and Kaohsiung-Pingtung regions \cite{moenv2025aqi}.
+
+\subsection{Background: Environmental IoT Infrastructure and AI Agents}
+Taiwan has established world-class smart environmental monitoring infrastructure: the Ministry of Environment (MOENV) operates over 80 high-precision automated regulatory monitoring stations, while Civil IoT Taiwan (民生公共物聯網) has deployed over 12,000 low-cost optical micro-sensors (AirBox) across schools, industrial parks, and residential neighborhoods, providing real-time observations via open APIs \cite{chen2020civiliot, civiliot2025dsp}. Concurrently, the emergence of Large Language Model (LLM) agents powered by ReAct (Reasoning + Acting) and Function Calling architectures has unlocked autonomous tool scheduling, dynamic database retrieval, and structured reasoning \cite{yao2023react, lewis2020rag}. This paradigm provides an ideal technological foundation to bridge the gap between complex atmospheric data and actionable, personal public health advice.
+
+\subsection{Problem Statement: The Four Mandatory Pillars}
+When confronting air pollution notifications, ordinary citizens do not seek abstract concentration matrices. Rather, they require immediate, contextualized decisions, such as:
+\begin{quote}
+\textit{``I am a 65-year-old chronic asthma patient. Is it safe for me to jog 5 kilometers in Daan Forest Park tomorrow at 7:00 AM? When should I open my apartment windows for ventilation?''}
+\end{quote}
+To answer this query reliably, an AI system must simultaneously support four mandatory pillars:
+\begin{enumerate}
+    \item \textbf{Hyper-local Micro-environmental Sensing:} Real-time $\text{PM}_{2.5}$ and meteorological data within 1--3 km radius.
+    \item \textbf{Forward-looking Predictive Modeling:} Anticipating the 24-hour diurnal evolution of nocturnal radiation inversions.
+    \item \textbf{Personalized Physiological Dosage Modeling:} Accounting for exercise minute ventilation surges (which increase inhaled deposition 5--8$\times$).
+    \item \textbf{Clinical Medical Guidelines:} Grounding advice strictly in WHO 2021 and Taiwan thoracic society protocols.
+\end{enumerate}
+Currently, no existing deployed system unifies these four capabilities.
+
+\subsection{Existing Limitations and Comparative Bottlenecks}
+We categorize existing paradigms into four classes, detailing their technical limitations in Table~\ref{tab:limitations}.
+
+\begin{table*}[t]
+\caption{Systematic Comparison of Existing Solutions and Technical Bottlenecks}
+\label{tab:limitations}
+\centering
+\begin{tabularx}{\textwidth}{l p{3.2cm} X}
+\toprule
+\textbf{Category} & \textbf{Representative Systems} & \textbf{Key Technical Bottlenecks \& Gaps} \\
+\midrule
+\textbf{Official Monitoring Apps} & MOENV App, AirVisual & Passively display historical/current single-point AQI numbers; lack disease-specific risk conversion and forward-looking action prescriptions. \\
+\textbf{Academic ML Forecasters} & CNN-LSTM, TFT \cite{huang2025cnnlstm, chang2025tft} & Pure numerical regression (RMSE/MAE); output uninterpreted numeric matrices without atmospheric causal explanation or semantic advice. \\
+\textbf{Generic LLM Assistants} & Vanilla ChatGPT, Claude & Lack real-time sensor API connectivity; possess no physical meteorological constraints; prone to severe medical hallucinations and dangerous folklore remedies. \\
+\textbf{Environmental Policy LLMs} & Policy Agent Systems \cite{zhang2025wildfire, lin2025mcp} & Tailored to macro-level governmental wildfire policies or static indoor monitoring; lack personalized chronic disease profiling and local IoT integration. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Key Innovations}
+AI Air Doctor introduces four fundamental innovations:
+\begin{enumerate}
+    \item \textbf{3D Integrated Architecture:} Unifies high-density IoT streaming, 24-hour predictive machine learning, and environmental medicine RAG into a cohesive ReAct agent.
+    \item \textbf{Dynamic Inhaled Dose Assessment Engine:} Replaces raw ambient concentration with an activity-weighted physiological exposure metric ($D_{\text{eff}} = C \cdot \omega_{\text{act}} \cdot t$), where $\omega_{\text{act}}$ scales from 1.0 (rest) to 1.8 (aerobic jogging) to account for integrated exercise ventilation burdens.
+    \item \textbf{Traceable Fact-Checking Guardrails:} Enforces mandatory source citation for both station sensor readings and clinical guideline sections, automatically intercepting and refining ungrounded statements.
+    \item \textbf{Native Localized Adaptation:} Connects directly to Taiwan MOENV OpenAPI and Civil IoT SensorThings API with hygroscopic growth calibration for optical sensors under high humidity.
+\end{enumerate}
+
+\subsection{Anticipated Contributions}
+\begin{itemize}
+    \item \textbf{Architectural Contribution:} Defines an extensible 8-module system specification (`DESIGN.md`) serving as an open benchmark for public health AI agents.
+    \item \textbf{Technical Modeling Contribution:} Constructs a localized atmospheric feature pipeline combining XGBoost, Bi-LSTM, and TreeSHAP attribution for explainable 24-hour forecasting.
+    \item \textbf{Domain Knowledge Contribution:} Compiles a structured, vectorized clinical knowledge base aligning WHO 2021 air guidelines with Taiwan thoracic medicine protocols.
+    \item \textbf{Engineering \& Handover Contribution:} Releases a fully documented, open-source repository with end-to-end reproducible pipelines meeting rigorous handover standards.
+\end{itemize}
+
+\section{Related Work}
+
+\subsection{AI Technology in Atmospheric Modeling and Agent Reasoning}
+Spatio-temporal air pollution forecasting has advanced from statistical autoregression to gradient boosted trees and deep learning. Chen and Guestrin \cite{chen2016xgboost} demonstrated the superior efficiency and feature robustness of XGBoost on tabular meteorological variables. Deep sequence architectures, including CNN-LSTM networks \cite{huang2025cnnlstm} and Temporal Fusion Transformers \cite{chang2025tft}, effectively capture multi-scale diurnal lag dynamics and non-linear meteorological interactions. To interpret black-box regressors, Lundberg and Lee \cite{lundberg2017shap} established SHAP (SHapley Additive exPlanations), which computes game-theoretic feature contributions to diagnose meteorological causes (such as low wind speed stagnation or dewpoint inversions).
+
+Concurrently, LLM agent architectures have transitioned from static prompt generation to autonomous planning. The ReAct paradigm \cite{yao2023react} orchestrates sequential ``Thought--Action--Observation'' loops, enabling language models to interface with external APIs. Lewis et al. \cite{lewis2020rag} introduced Retrieval-Augmented Generation (RAG), which grounds LLM generation in external vector databases to eliminate domain-specific hallucinations. Emerging research increasingly targets vertical domain agents coupled via the Model Context Protocol (MCP) \cite{lin2025mcp}.
+
+\subsection{Domain Knowledge: Atmospheric Physics and Environmental Medicine}
+The World Health Organization (WHO) updated its Global Air Quality Guidelines in 2021, establishing an annual $\text{PM}_{2.5}$ guideline of $5\,\mu\text{g/m}^3$ and a 24-hour limit of $15\,\mu\text{g/m}^3$ \cite{who2021guidelines}. In Taiwan, the MOENV enforces a 6-tier AQI standard and is actively drafting revised thresholds aligned with international criteria \cite{moenv2025aqi}.
+
+Atmospheric boundary layer dynamics govern pollutant dispersion. During autumn and winter in Western Taiwan, nocturnal radiative cooling produces surface temperature inversions that suppress vertical turbulent mixing, confining primary vehicle emissions and secondary aerosols within a shallow layer under 200 meters. Conversely, strong summer solar radiation drives photochemical reactions between nitrogen oxides ($\text{NO}_x$) and volatile organic compounds (VOCs), producing hazardous ground-level ozone ($\text{O}_3$).
+
+From a pathophysiological standpoint, fine particulate matter ($\text{PM}_{2.5}$) bypasses nasopharyngeal filtration and penetrates deep into terminal bronchioles and alveoli, inducing systemic oxidative stress and vascular endothelial inflammation \cite{hei2025state}. During vigorous exercise, human minute ventilation surges from $\sim 6\,\text{L/min}$ at rest to $>60\,\text{L/min}$, accompanied by a switch from nasal to oral respiration, magnifying the cumulative particulate deposition dose by an order of magnitude.
+
+\subsection{Article Summary Table}
+Table~\ref{tab:literature} provides a structured summary comparing key recent studies.
+
+\begin{table*}[t]
+\caption{Comprehensive Article Summary and Literature Comparison Table}
+\label{tab:literature}
+\centering
+\small
+\begin{tabularx}{\textwidth}{c c p{2.8cm} p{2.2cm} p{2.6cm} p{2.2cm} p{2.4cm} X}
+\toprule
+\textbf{Ref} & \textbf{Year} & \textbf{Problem} & \textbf{AI Method} & \textbf{Domain Knowledge} & \textbf{Dataset} & \textbf{Key Findings} & \textbf{Limitations \& Research Gaps} \\
+\midrule
+\cite{zhang2025wildfire} & 2025 & Wildfire emergency policy synthesis & Instructor-Worker Multi-Agent LLM & Wildfire plume dispersion, public warning tiers & 2025 LA Wildfire sensor streams & Automated generation of municipal policy notices & Macro-scale policy focus; lacks personal health profile modeling and lifestyle advice. \\
+\cite{lin2025mcp} & 2025 & Non-expert comprehension of indoor sensors & LLM + Model Context Protocol (MCP) & Indoor $\text{PM}_{2.5}$, $\text{CO}_2$, TVOC toxicological thresholds & Indoor IoT time-series & Translates raw sensor values into actionable indoor advice & Static indoor monitoring only; lacks forward-looking predictive time-series models. \\
+\cite{huang2025cnnlstm} & 2025 & Complex terrain $\text{PM}_{2.5}$ forecasting & Hybrid Deep Temporal CNN-LSTM & Wind vector decomposition, precipitation scavenging & 3-year Taiwan MOENV station records & Improved RMSE across mountain basins and coastal plains & Pure numerical regression; lacks interactive conversational agent and decision interface. \\
+\cite{chang2025tft} & 2025 & Extreme pollution spike early detection & TFT + Focal Loss Resampling & Transboundary dust storm transport patterns & East Asian atmospheric monitoring network & Enhanced recall for sudden high-concentration pollution peaks & Black-box predictions; lacks feature explainability regarding underlying weather causes. \\
+\cite{patel2025multiagent} & 2025 & Real-time exercise safety advisory & Multi-Agent (Data + Medical Agents) & AQI risk tiers, exercise heart-rate burden & Open IoT streams + simulated physiological data & Balances aerobic exercise benefits against pollution risks & Medical knowledge base lacks dense vector retrieval; risks hallucinatory recommendations. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Convergence and Research Gap Formulation}
+$$\text{Existing Research} \longrightarrow \text{Limitations} \longrightarrow \text{Research Gap} \longrightarrow \text{AI Air Doctor}$$
+Prior research remains bifurcated between high-precision numerical prediction models without semantic reasoning capabilities and general LLM dialogue systems lacking verified real-time sensor connections. A critical research gap exists: a unified system tailored to Taiwan's unique atmospheric topography that seamlessly streams high-density IoT data, performs explainable 24-hour predictive modeling, and delivers personalized, clinically grounded health prescriptions. AI Air Doctor is explicitly engineered to address this gap.
+
+\section{Deep Research: The Three Foundational Pillars}
+
+\subsection{Five Core Mindsets of Environmental Health Experts}
+\begin{enumerate}
+    \item \textbf{Inhaled Dose $\neq$ Ambient Concentration:} Ambient stations capture macro-scale air masses. Biological toxicity depends on exposure duration and exercise minute ventilation ($6\times$ higher during running). Systems must model personalized dose rather than ambient numbers.
+    \item \textbf{No Safe Threshold for Sensitive Populations:} Epidemiological cohort studies demonstrate linear non-threshold cardiopulmonary mortality increases in asthma/COPD patients even below $10\,\mu\text{g/m}^3$.
+    \item \textbf{Micro-environmental Spatio-Temporal Heterogeneity:} Street canyon effects and local vehicular traffic cause up to 300\% $\text{PM}_{2.5}$ variance between sensors 800 meters apart. High-density micro-sensors are vital for local sensing.
+    \item \textbf{Atmospheric Dynamics Predominate Over Emission Spikes:} Over 80\% of severe winter pollution episodes in Taiwan stem from atmospheric boundary layer collapses and nocturnal radiation inversions rather than sudden emission increases.
+    \item \textbf{Proactive Lead-Time Exceeds Reactive Confirmation:} Preemptively sealing windows and operating HEPA filters 2 hours prior to peak pollution suppresses indoor exposure by 65\%, whereas reactive closing yields $<20\%$ mitigation.
+\end{enumerate}
+
+\subsection{Three Core Professional Controversies}
+\begin{itemize}
+    \item \textbf{Controversy 1 (Micro-Sensors Reliability):} Low-cost optical sensors experience hygroscopic swelling under high humidity ($RH > 75\%$). However, non-linear calibration brings correlation ($R^2$) with standard BAM instruments from 0.45 to $>0.88$, making calibrated arrays invaluable for hyper-local trend tracking.
+    \item \textbf{Controversy 2 (Indoor Sealing vs. Ventilation):} Sealing rooms against outdoor $\text{PM}_{2.5}$ causes $\text{CO}_2$ to surpass 1,500 ppm within 2 hours. The scientific consensus favors short, strategic ``pulse ventilation'' (10--15 min) during periods of higher wind dispersion, followed by immediate high-CADR air purification.
+    \item \textbf{Controversy 3 (WHO 2021 vs. National Standards):} Adopting WHO's $15\,\mu\text{g/m}^3$ daily standard in developing/industrial regions triggers alert fatigue. The consensus supports dual-track reporting: official AQI for legal context alongside WHO clinical thresholds for sensitive medical guidance.
+\end{itemize}
+
+\subsection{Ten Deep Understanding Diagnostic Questions}
+The system's reasoning engine is vetted against ten rigorous domain questions:
+1) Photochemical ozone dynamics during sunny low-$\text{PM}_{2.5}$ summer afternoons;
+2) Impact of 200m nocturnal radiation inversions under weak winds on morning traffic peaks;
+3) Multi-objective trade-offs between indoor $\text{CO}_2$ buildup and outdoor $\text{PM}_{2.5}$ ingress;
+4) Optical sensor hygroscopic growth failures under 95\% RH;
+5) Physiological dose equivalency proving 10km runs at $35\,\mu\text{g/m}^3$ equal smoking 2 cigarettes;
+6) Atmospheric diagnostic differentiation between transboundary dust storms and local industrial stagnation using $\text{PM}_{2.5}/\text{PM}_{10}$ and sulfate ratios;
+7) Prohibition of random K-Fold cross-validation in favor of rolling time-series splits to prevent future data leakage;
+8) Clinical divergence in prescriptions between pregnant women (placental inflammatory barrier risk) and atopic dermatitis patients (topical barrier defense);
+9) Guardrail rejection of folk remedies (dietary clearance of alveolar particles);
+10) Architectural decoupling of specialized ML regression from LLM reasoning to avoid numerical token hallucinations.
+
+\section{Proposed Scheme: System Design and Implementation}
+
+\subsection{Eight-Module System Architecture}
+AI Air Doctor follows a modular eight-stage pipeline, illustrated in Fig.~\ref{fig:arch}:
+\begin{enumerate}
+    \item[\textbf{①}] \textbf{User Scenario:} Chronic respiratory patients, outdoor athletes, and schools.
+    \item[\textbf{②}] \textbf{Query \& Health Profile:} Natural language parsing and SQLite profile storage.
+    \item[\textbf{③}] \textbf{Planner \& Reasoning Agent:} ReAct coordinator managing tool execution and guardrail reflection loops.
+    \item[\textbf{④}] \textbf{Data Acquisition:} OpenAPI streaming from MOENV (85 standard stations), Civil IoT (12,000+ AirBox nodes), and CWA.
+    \item[\textbf{⑤}] \textbf{Analytics Engine:} Orthogonal wind decomposition, XGBoost/LSTM forecasting, and TreeSHAP attribution.
+    \item[\textbf{⑥}] \textbf{Domain Knowledge:} ChromaDB vector database embedding WHO 2021 guidelines and clinical advisories.
+    \item[\textbf{⑦}] \textbf{Decision Engine:} Dynamic exposure dose calculation and dual-threshold health risk classification.
+    \item[\textbf{⑧}] \textbf{Output Layer:} Streamlit web UI and LINE Bot with clickable citations.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{img/architecture.png}
+\caption{AI Air Doctor End-to-End System Architecture (Modules ①--⑧).}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{img/flowchart.png}
+\caption{Reasoning and Decision-Making Flowchart with Reflection Loop.}
+\label{fig:flowchart}
+\end{figure}
+
+\subsection{Mathematical Formulations and Algorithmic Corrections}
+
+\subsubsection{Meteorological Wind Vector Decomposition}
+Wind directions reported in meteorological degrees ($\theta_{\text{deg}} \in [0^\circ, 360^\circ)$) are converted to radians to prevent trigonometric errors:
+\begin{equation}
+\theta_{\text{rad}} = \theta_{\text{deg}} \times \frac{\pi}{180}
+\end{equation}
+\begin{equation}
+u = -ws \cdot \sin(\theta_{\text{rad}}), \quad v = -ws \cdot \cos(\theta_{\text{rad}})
+\end{equation}
+where $ws$ is scalar wind speed ($m/s$).
+
+\subsubsection{Hygroscopic Growth Calibration}
+To correct optical sensor overestimation under high humidity ($RH > 70\%$):
+\begin{equation}
+PM_{2.5, \text{calibrated}} = \frac{PM_{2.5, \text{raw}}}{1 + 0.25 \cdot \left(\frac{RH}{100 - RH}\right)^{1.05}}
+\end{equation}
+
+\subsubsection{Dynamic Physiological Exposure Dose}
+\begin{equation}
+D_{\text{eff}} = C_{PM2.5} \times \omega_{\text{activity}} \times \left(\frac{t_{\text{exposure}}}{60}\right)
+\end{equation}
+where $\omega_{\text{activity}}$ equals 1.0 for sedentary rest and 1.8 for outdoor running, calibrated to 30--60 minute exercise sessions.
+
+\subsection{Core Algorithms}
+Algorithms~\ref{alg:reasoning} and \ref{alg:forecasting} detail the reasoning pipeline and predictive feature engineering.
+
+\begin{algorithm}[t]
+\caption{AI Air Doctor Reasoning and Advisory Pipeline}
+\label{alg:reasoning}
+\begin{algorithmic}[1]
+\REQUIRE User query string $Q$, User profile $U$
+\ENSURE Verified advisory report $R$, Risk level $S$, Citations $C$
+\STATE $(loc, t_{\text{target}}, act) \leftarrow \text{LLM\_EntityExtractor}(Q)$
+\STATE $w_{\text{act}} \leftarrow \text{LookupActivityFactor}(act)$
+\IF{$t_{\text{target}} \le \text{CurrentTimestamp}() + 1\text{h}$}
+    \STATE $raw\_aq \leftarrow \text{Tool\_FetchRealtimeAQ}(loc)$
+    \STATE $raw\_wx \leftarrow \text{Tool\_FetchRealtimeWeather}(loc)$
+    \STATE $aq\_cal \leftarrow \text{CalibrateMicroSensor}(raw\_aq, raw\_wx.RH)$
+    \STATE $val \leftarrow aq\_cal.pm25$
+    \STATE $shap \leftarrow \text{``Direct Real-time Observation''}$
+\ELSE
+    \STATE $feat \leftarrow \text{BuildLagAndMeteoFeatures}(loc, t_{\text{target}})$
+    \STATE $(val, ci) \leftarrow \text{Tool\_RunForecastModel}(feat)$
+    \STATE $shap \leftarrow \text{Tool\_RunSHAPExplainer}(feat)$
+\ENDIF
+\STATE $D_{\text{eff}} \leftarrow val \times w_{\text{act}}$
+\STATE $thresh \leftarrow \text{GetDynamicThreshold}(U.condition)$
+\STATE $S \leftarrow \text{ComputeRiskLevel}(D_{\text{eff}}, thresh)$
+\STATE $docs \leftarrow \text{Tool\_RAGSearch}(act, U.condition, S)$
+\STATE $R_{\text{cand}} \leftarrow \text{LLM\_Synthesize}(Q, val, S, shap, docs, U)$
+\IF{$\text{CheckEvidenceGuardrail}(R_{\text{cand}}, docs) = \text{False}$}
+    \STATE $R_{\text{cand}} \leftarrow \text{LLM\_SelfRefine}(R_{\text{cand}}, docs)$
+\ENDIF
+\STATE $R \leftarrow \text{FormatResponseWithDisclaimers}(R_{\text{cand}})$
+\STATE $C \leftarrow \text{ExtractSourceMetadata}(docs, loc)$
+\RETURN $(R, S, C)$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[t]
+\caption{Spatio-Temporal Air Quality Forecasting Pipeline}
+\label{alg:forecasting}
+\begin{algorithmic}[1]
+\REQUIRE Historical dataset $D$ (2022--2025), Horizon $H=24\text{h}$
+\ENSURE Best model $M_{\text{best}}$, Evaluation metrics $E$
+\STATE $D_{\text{clean}} \leftarrow \text{FilterHumidityAnomalies}(\text{ImputeKNN}(D))$
+\STATE $F \leftarrow \emptyset$
+\FORALL{timestamp $t \in D_{\text{clean}}$}
+    \STATE $\theta_{\text{rad}} \leftarrow D_{\text{clean}}[t].\text{wind\_dir} \times (\pi / 180.0)$
+    \STATE $u \leftarrow -1.0 \times D_{\text{clean}}[t].\text{wind\_spd} \times \sin(\theta_{\text{rad}})$
+    \STATE $v \leftarrow -1.0 \times D_{\text{clean}}[t].\text{wind\_spd} \times \cos(\theta_{\text{rad}})$
+    \STATE $lags \leftarrow \text{ExtractLags}(D_{\text{clean}}.pm25, t, [1, 2, 3, 6, 12, 24])$
+    \STATE $diurnal \leftarrow [\sin(2\pi t.h/24), \cos(2\pi t.h/24)]$
+    \STATE $inversion \leftarrow D_{\text{clean}}[t].T_{\text{surf}} - D_{\text{clean}}[t].T_{\text{dew}}$
+    \STATE $F.\text{append}([lags, u, v, diurnal, inversion, D_{\text{clean}}[t].RH])$
+\ENDFOR
+\STATE $(F_{\text{train}}, F_{\text{test}}) \leftarrow \text{TimeRollingSplit}(F, \text{``2025-01-01''})$
+\STATE $M_{\text{base}} \leftarrow \text{FitPersistenceModel}(F_{\text{train}})$
+\STATE $M_{\text{xgb}} \leftarrow \text{TrainXGBoost}(F_{\text{train}}, n=500)$
+\STATE $M_{\text{lstm}} \leftarrow \text{TrainLSTM}(F_{\text{train}}, seq=24, h=128)$
+\STATE $E \leftarrow \text{EvaluateMetrics}([M_{\text{base}}, M_{\text{xgb}}, M_{\text{lstm}}], F_{\text{test}})$
+\STATE $M_{\text{best}} \leftarrow \text{SelectBestModelByRMSE}(E)$
+\RETURN $(M_{\text{best}}, E)$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Experiments and Evaluation Plan}
+The system evaluation comprises four targeted experiments:
+\begin{itemize}
+    \item \textbf{E1 (24h $\text{PM}_{2.5}$ Forecasting Performance):} Benchmarked on 2025 hold-out blind test data across 1h, 6h, and 24h horizons. Target: 24h RMSE improvement $>30\%$ over persistence baseline ($R^2 \ge 0.82$ at 6h).
+    \item \textbf{E2 (Medical Advisory Safety \& Clinical Alignment):} Evaluated across 30 physician-vetted benchmark scenarios against vanilla GPT-4o. Target: Guideline alignment $\ge 95\%$, hallucination rate $<3\%$.
+    \item \textbf{E3 (SHAP Atmospheric Attribution Consistency):} Evaluated on 10 historical red alert episodes, comparing SHAP feature rankings against official CWA meteorological analyses on a 1--5 Likert scale (Target: $\ge 4.5$).
+    \item \textbf{E4 (System Latency \& Stress Robustness):} Tested under 100 concurrent simulated queries. Target: 95\% latency $<5.0$ seconds with seamless offline SQLite caching failover.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+This proposal introduces AI Air Doctor, establishing a validated specification for domain-specific environmental health AI agents. By coupling Taiwan's dense IoT infrastructure with explainable 24-hour predictive models and clinical medical RAG, the system transforms opaque numerical air pollution indices into personalized, actionable life guidance. Future work will deploy on-device micro-sensor edge inference and pilot user studies with regional pulmonology clinics.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

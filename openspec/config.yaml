@@ -1,0 +1,25 @@
+schema: spec-driven
+
+context: |
+  AI Air Doctor — A Domain AI Agent for Personalized Air-Quality Health Advisory Integrating IoT Sensing and Environmental Medicine Knowledge
+  Domain: Environmental Engineering / Atmospheric Science / Environmental Medicine
+  Core: AI Agent + Environmental Domain Knowledge + IoT Air Quality Data Analytics + Real-World Health Application
+  Language: Traditional Chinese (繁體中文) with English academic writing
+  Target Users: Taiwanese citizens, particularly vulnerable populations (asthma, COPD, cardiovascular patients, pregnant women, elderly, outdoor athletes)
+  Key Data Sources: Taiwan MOENV OpenAPI, Civil IoT Taiwan SensorThings API, CWA Meteorological OpenAPI
+  Architecture: Eight-module Agent pipeline (Scenario -> Query -> Planner -> Data -> Analytics -> Domain Knowledge -> Decision -> Output)
+  Safety: WHO 2021 & Taiwan AQI dual thresholds, medical disclaimer guardrails, fact-checking citation verification
+
+rules:
+  proposal:
+    - Follow IEEE Conference / Transactions style
+    - Use A-to-F abstract structure (Attention -> But -> Cure -> Development -> Experiments -> Findings)
+    - All expected outcomes must be labeled as Expected, not reported results
+    - Include citations with DOI or URL where available
+  design:
+    - Map to eight-module architecture (①-⑧)
+    - Include wind vector decomposition, humidity calibration, dynamic exposure dose formula, and SHAP interpretability
+    - Safety guardrails and medical disclaimers must be explicit in every design artifact
+  tasks:
+    - Break into weekly milestones (W1-W8)
+    - Each task should reference the module it implements

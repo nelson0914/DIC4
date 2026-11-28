@@ -1,0 +1,113 @@
+% ==============================================================================
+% DRAFT BEFORE FIX (修改前 / 包含初始錯誤與排版缺陷版本)
+% 專案：AI Air Doctor (DIC 4 期末專題初稿)
+% 說明：本版本保留原始提案中發現之7項學術、數學與排版錯誤，用以比對修正前後差異。
+% ==============================================================================
+
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{color}
+
+% Note: Compiling without CJK package or proper float handling causes compilation warnings/errors on Overleaf
+
+\title{AI Air Doctor: A Domain AI Agent for Personalized Air-Quality Health Advisory Integrating IoT Sensing and Environmental Medicine Knowledge\\
+\large [DRAFT BEFORE FIX -- INITIAL PROPOSAL WITH IDENTIFIED FLAWS]}
+
+\author{
+\IEEEauthorblockN{Herui Yang (7115093066), Chonghao Xu (7115093063), Binghua Xie (7115064183), Renjie Tan (7115064202)}
+\IEEEauthorblockA{Department of Electrical Engineering, National Taiwan University\\
+Course: Topics on IoT and Smart System Applications\\
+Advisor: Prof. Huan Chen}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% [ERROR 1]: Abstract F metric contradiction (<5% vs Table E2 <3%) and overclaimed "100% verification"
+(A) Attention Getter -- Motivation: According to the WHO and Health Effects Institute State of Global Air 2025, air pollution is the 2nd leading risk factor for early death, causing 7.9 million deaths globally, with outdoor PM2.5 causing 4.9 million deaths. In Western Taiwan, winter leeward vortex stagnation frequently triggers red alerts, threatening over 2 million asthma and COPD patients.
+(B) But -- Challenge & Research Gap: Official systems (MOENV AQI) only provide passive broadcast numbers without disease translation. Machine learning models (LSTM) only output isolated matrices. Generic LLMs lack live sensor connections and clinical grounding, causing severe medical hallucinations.
+(C) Cure -- Proposed Solution: We propose AI Air Doctor, an end-to-end domain AI agent system.
+(D) Development -- Method: Centered on ReAct reasoning across eight modules, integrating MOENV and Civil IoT sensors, 24h XGBoost/LSTM predictive modeling with SHAP attribution, and RAG over WHO 2021 guidelines.
+(E) Experiments -- Evaluation: Evaluated on 2022--2025 MOENV datasets (MAE, RMSE, R2) and 30 clinical case studies.
+(F) Findings -- Expected Outcomes: [FLAW: Contradictory Metric] Expected outcomes show 24h PM2.5 forecast RMSE significantly outperforming baseline, achieving 100\% verifiable citations and reducing hallucination rate to under 5\% [Note: Conflicts with Table E2 target of 3\% and 95\% alignment!].
+\end{abstract}
+
+\section{Introduction}
+\subsection{Attention Getter}
+Air pollution claims 8 million lives annually. In Taiwan, western coastal plains trap pollutants under descending inversion layers between October and March.
+
+\subsection{Background}
+Taiwan features world-class environmental IoT infrastructure: MOENV operates 80+ regulatory stations, and Civil IoT Taiwan deploys 10,000+ AirBox micro-sensors. LLMs equipped with ReAct and Function Calling enable autonomous tool orchestration.
+
+\subsection{Problem Statement}
+Citizens need actionable advice: ``I am a 65-year-old asthma patient. Can I jog 5km in Daan Forest Park tomorrow at 7 AM?''
+Accurate answering requires four pillars: micro-environment sensing, forward forecasting, personal physiological exposure models (5--8x ventilation surge), and clinical guidelines.
+
+\subsection{Existing Limitations}
+Existing monitoring apps provide only passive AQI values. Predictive models output isolated values without semantic interpretation. Generic LLMs fabricate medical prescriptions without real-time grounding.
+
+\subsection{Innovation}
+1) 3D integration of IoT, ML forecasting, and medical RAG. 2) Dynamic exposure risk engine using activity weighting factor (1.8x). [FLAW: Ambiguity between 5-8x ventilation surge and 1.8x scaling factor]. 3) Traceable citation guardrails. 4) Taiwan-localized OpenAPI integration.
+
+\subsection{Contributions}
+Contributions include: 1) System design specification, 2) Predictive feature pipeline with SHAP, 3) WHO/AQI vector knowledge base, 4) Open-source GitHub repository.
+
+\section{Related Work}
+\subsection{AI Technology}
+Spatio-temporal forecasting has evolved from XGBoost to LSTM and Transformers. SHAP provides feature attribution. ReAct establishes agent reasoning loops.
+
+\subsection{Domain Knowledge}
+WHO 2021 guidelines establish strict PM2.5 benchmarks (15 ug/m3 24h average). Autumn-winter radiation inversions trap pollutants in shallow boundary layers. High-intensity exercise increases minute ventilation by 5 to 8 fold.
+
+\subsection{Article Summary Table}
+% [ERROR 4]: Summary table misses foundational AI citations [13], [14] while [15] is unmentioned in text
+\begin{table*}[t]
+\caption{Article Summary Table [Draft Before Fix -- Incomplete Citations]}
+\centering
+\begin{tabular}{|c|c|p{4cm}|p{3cm}|p{3cm}|}
+\hline
+Ref & Year & Problem & AI Method & Limitation / Gap \\
+\hline
+{[9]} & 2025 & Wildfire policy generation & Multi-Agent LLM & Macro policy focus, lacks personal health advice \\
+\hline
+{[10]} & 2025 & Indoor sensor data comprehension & LLM + MCP & Lacks predictive forecasting \\
+\hline
+{[11]} & 2025 & Complex terrain PM2.5 forecasting & CNN-LSTM & Pure numerical regression, no user interaction \\
+\hline
+{[12]} & 2025 & Extreme pollution event warning & Transformer + Focal Loss & Black-box model, lacks explainability \\
+\hline
+{[15]} & 2025 & Real-time AQI health advice & Multi-Agent & [FLAW: Ref 15 not introduced in section text] \\
+\hline
+\end{tabular}
+\end{table*}
+
+\section{Deep Research}
+5 Core Mindsets: 1) Dose != Ambient Concentration, 2) No Safe Threshold for Vulnerable Groups, 3) Micro-environmental Spatio-Temporal Heterogeneity, 4) Atmospheric Dynamics Predominance, 5) Proactive Lead-Time > Reactive Confirmation.
+
+3 Controversies: 1) Optical micro-sensors validity under high humidity, 2) Extreme indoor sealing vs. periodic ventilation for CO2 mitigation, 3) WHO 2021 absolute standards vs. gradual national interim targets.
+
+\section{Proposed Scheme}
+\subsection{System Architecture}
+Composed of 8 modules: 1) Scenario, 2) Query/Profile, 3) Planner, 4) Data Acquisition, 5) Analytics Engine, 6) Domain Knowledge, 7) Decision, 8) Output.
+
+\subsection{Algorithmic Formulation}
+% [ERROR 2]: Meteorological wind decomposition lacks radian conversion factor (pi/180)
+\textbf{Wind Vector Equations [FLAWED RAW FORMULA]:}
+\begin{equation}
+u = -ws \cdot \sin(wd) \quad \text{[ERROR: wd in degrees without } \pi/180 \text{]}
+\end{equation}
+\begin{equation}
+v = -ws \cdot \cos(wd) \quad \text{[ERROR: wd in degrees without } \pi/180 \text{]}
+\end{equation}
+
+\subsection{Experiments & Evaluation}
+Table E1: Forecast RMSE improvement > 30\% over persistence baseline.
+Table E2: Target medical guideline alignment >= 95\%, hallucination rate < 3\% [FLAW: Conflicts with Abstract F which claimed < 5\% and 100\% proof].
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
